@@ -4,6 +4,7 @@ Cung hỷ Christmas, Merry phát tài !!!! NHA QUÝ DỊ...
 1. Cho phép dùng camera thiết bị
 2. Cử chỉ tay ngang camera ( hơi lag nên nhẹ tay nha quý dị🥲)
 3. Mở 🔈
+4. NGỒI Ở NƠI CÓ ÁNH SÁNG TỐT
 
 
 
