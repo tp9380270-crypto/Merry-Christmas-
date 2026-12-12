@@ -36,6 +36,4 @@ BƯỚC 4 -> OUT BẰNG DẤU X
 
 
 
-P/s: Cử chỉ nhạy cảm tự khám phá☺️
-🙏🏻Công đức vô lượng!!!
-
+**P/s: Cử chỉ nhạy cảm tự khám phá☺️ 🙏🏻Công đức vô lượng!!!**
