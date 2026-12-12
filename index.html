@@ -70,7 +70,7 @@
     <div id="ui-layer">
         <!-- Vandiep -->
         <div class="guide">
-            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; 👌 <b>Kéo:</b> Xoay &nbsp;|&nbsp; 🤘 <b>1 ngón:</b> Xem ảnh &nbsp;|&nbsp; ✌️ <b>V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
+            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; 👌 <b>Kéo:</b> Xoay &nbsp;|&nbsp; 🤘 <b>Trỏ + út:</b> Xem ảnh &nbsp;|&nbsp; ✌️ <b>V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
         </div>
         <button id="btnStart" onclick="startSystem()">START MAGIC</button>
     </div>
@@ -545,6 +545,45 @@ mesh.scale.lerp(new THREE.Vector3(k, k, k), 0.2);
         }
 
         function startSystem() {
+            let rudeData = null, santaData = null;
+
+function makeRude() {
+    const c = document.createElement('canvas'); c.width = c.height = 240;
+    const g = c.getContext('2d');
+    g.font = '190px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#FFCC33';
+    g.fillText('🖕', 120, 125);
+    const d = g.getImageData(0, 0, 240, 240).data;
+    const pts = [];
+    for (let k = 0; k < d.length; k += 4) {
+        if (d[k + 3] > 128) pts.push({ x: (k / 4) % 240, y: Math.floor(k / 4 / 240), r: d[k], g: d[k + 1], b: d[k + 2] });
+    }
+    const heart = [], colors = [];
+    for (let i = 0; i < CONFIG.goldCount; i++) {
+        const p = pts[Math.floor(Math.random() * pts.length)];
+        heart.push((p.x - 120) * 0.35, -(p.y - 120) * 0.35 + 4, (Math.random() - 0.5) * 2);
+        colors.push(p.r / 255, p.g / 255, p.b / 255);
+    }
+    const t = document.createElement('canvas'); t.width = 1024; t.height = 256;
+    const x = t.getContext('2d');
+    x.font = 'bold 80px "Segoe UI", sans-serif';
+    x.fillStyle = '#FFD700'; x.textAlign = 'center';
+    x.shadowColor = '#FF1493'; x.shadowBlur = 40;
+    x.fillText('gửi lại mày nè :)))', 512, 130);
+    return { heart, colors, text: new THREE.CanvasTexture(t) };
+}
+
+function setRude(on) {
+    const u = groupGold.geometry.userData;
+    if (!rudeData) {
+        santaData = { heart: u.heart, colors: u.heartColors, text: loveMesh.material.map };
+        rudeData = makeRude();
+    }
+    const s = on ? rudeData : santaData;
+    u.heart = s.heart; u.heartColors = s.colors;
+    loveMesh.material.map = s.text;
+}
             document.getElementById('btnStart').style.display = 'none';
             bgMusic.play().catch(e => console.log(e));
             init3D();
@@ -573,11 +612,10 @@ hands.onResults(results => {
         const size = dist(lm[0], lm[9]);
         const limit = size * (candidate === 'PINCH' ? 0.5 : 0.35);
         const like = !index && !middle && !ring && !pinky && lm[4].y < lm[5].y - size * 0.25;
-        const log = document.getElementById('error-log');
-log.style.display = 'block';
-log.textContent = `Ngón: ${+index}${+middle}${+ring}${+pinky} | Cái: ${((lm[5].y - lm[4].y) / size).toFixed(2)} | Nhận: ${candidate}`;
+    
 
         if (dist(lm[4], lm[8]) < limit && middle && ring && pinky) gesture = 'PINCH';
+        else if (!index && middle && !ring && !pinky) gesture = 'RUDE';     // 🖕
         else if (index && !middle && !ring && pinky) gesture = 'PHOTO';     // 🤘
         else if (index && middle && !ring && !pinky) gesture = 'HEART';     // ✌️
         else if (index && middle && ring && pinky) gesture = 'EXPLODE';     // 🖐
@@ -591,8 +629,10 @@ log.textContent = `Ngón: ${+index}${+middle}${+ring}${+pinky} | Cái: ${((lm[5]
     else { candidate = gesture; frames = 1; }
 
     const stable = frames >= (all.length ? 3 : 8);
-    if (stable) state = (candidate === 'PINCH') ? 'EXPLODE' : candidate;
-
+    if (stable) {
+    setRude(candidate === 'RUDE');
+    state = candidate === 'PINCH' ? 'EXPLODE' : candidate === 'RUDE' ? 'HEART' : candidate;
+}
     if (stable && candidate === 'PINCH') {
         const x = all[0][9].x;
         if (lastPinchX !== null) spinY -= (x - lastPinchX) * 6;
