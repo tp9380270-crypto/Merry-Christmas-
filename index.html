@@ -162,8 +162,8 @@
     fill('#3366FF', () => g.arc(136, 128, 4, 0, 2 * Math.PI));
     const d = g.getImageData(0, 0, W, H).data;
     const pts = [];
-    for (let y = 0; y < H; y += 2) {
-        for (let x = 0; x < W; x += 2) {
+    for (let y = 0; y < H; y += 1) {
+        for (let x = 0; x < W; x += 1) {
             const k = (y * W + x) * 4;
             if (d[k + 3] > 128) pts.push({ x, y, r: d[k], g: d[k + 1], b: d[k + 2] });
         }
@@ -184,7 +184,7 @@ const SANTA_POINTS = buildSantaPoints();
         // 2. SYSTEM CONFIG Vandiep
         // ==========================================
         const CONFIG = {
-            goldCount: 4500,
+            goldCount: 6000,
             redCount: 300,
             giftCount: 150,
             explodeRadius: 65,  
@@ -257,7 +257,7 @@ const SANTA_POINTS = buildSantaPoints();
 
                // --- SANTA ---
 const sp = SANTA_POINTS[Math.floor(Math.random() * SANTA_POINTS.length)];
-pHeartTargets.push((sp.x - 120) * 0.26, -(sp.y - 150) * 0.26 + 4, (Math.random() - 0.5) * 4);
+pHeartTargets.push((sp.x - 120) * 0.26, -(sp.y - 150) * 0.26 + 4, (Math.random() - 0.5) * );
 heartColors.push(sp.r / 255, sp.g / 255, sp.b / 255);
 
                 // --- INIT Vandiep ---
@@ -416,7 +416,8 @@ heartColors.push(sp.r / 255, sp.g / 255, sp.b / 255);
     const hc = group.geometry.userData.heartColors;
     for (let i = 0; i < count; i++) {
         if (type === 'gold') {
-            colors[i*3] = hc[i*3]; colors[i*3+1] = hc[i*3+1]; colors[i*3+2] = hc[i*3+2];
+            const tw = 0.6 + 0.6 * Math.abs(Math.sin(time * 6 + phases[i]));
+colors[i*3] = hc[i*3] * tw; colors[i*3+1] = hc[i*3+1] * tw; colors[i*3+2] = hc[i*3+2] * tw;
             sizes[i] = baseSize * 1.0;
         } else {
             sizes[i] = 0;
@@ -456,6 +457,7 @@ heartColors.push(sp.r / 255, sp.g / 255, sp.b / 255);
             updateParticleGroup(groupGift, 'gift', state, speed, handRotY, time);
             groupRed.visible = (state !== 'HEART');
 groupGift.visible = (state !== 'HEART');
+            groupGold.material.size = (state === 'HEART') ? 1.1 : 2.0;
 
 const wantMap = (state === 'HEART') ? whiteTex : textures.gold;
 if (groupGold.material.map !== wantMap) {
