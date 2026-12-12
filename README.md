@@ -4,3 +4,4 @@ BƯỚC 1 -> vào link rê chuột chọn này -> nhìn gì ấn trực tiếp �
 
 
 BƯỚC 2 -> 
+
