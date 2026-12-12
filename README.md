@@ -27,6 +27,10 @@ BƯỚC 2 -> Click vào START MAGIC
     * 👍🏻 : Xem ảnh chính diện
     * ✌🏻 : Merry Christmas 
     * ✊🏻 : 🎄 
+
+
+
+    
 BƯỚC 4 -> OUT BẰNG DẤU X 
 
 
