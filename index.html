@@ -70,7 +70,7 @@
     <div id="ui-layer">
         <!-- Vandiep -->
         <div class="guide">
-            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; ☝️ <b>1 ngón:</b> Xem ảnh &nbsp;|&nbsp; ✌️ <b>V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
+            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; 👌 <b>Kéo:</b> Xoay &nbsp;|&nbsp; ☝️ <b>1 ngón:</b> Xem ảnh &nbsp;|&nbsp; ✌️ <b>V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
         </div>
         <button id="btnStart" onclick="startSystem()">START MAGIC</button>
     </div>
@@ -209,6 +209,8 @@ const SANTA_POINTS = buildSantaPoints();
         let state = 'TREE'; 
         let selectedIndex = 0;
         let handX = 0.5;
+        let spinY = 0;
+        let lastPinchX = null;
 
         // ==========================================
         // 3. THREE.JS SYSTEM Vandiep
@@ -463,8 +465,9 @@ group.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * 0.1;
         function animate() {
             requestAnimationFrame(animate);
             const time = Date.now() * 0.001;
-            const speed = 0.08;
-            const handRotY = (handX - 0.5) * 4.0;
+            const speed = 0.2;
+            if (state === 'TREE') spinY = groupGold.rotation.y;
+            const handRotY = spinY;
 
             updateParticleGroup(groupGold, 'gold', state, speed, handRotY, time);
             updateParticleGroup(groupRed, 'red', state, speed, handRotY, time);
@@ -489,10 +492,10 @@ if (groupGold.material.map !== wantMap) {
 
             if (state === 'TREE') {
                 titleMesh.visible = true; starMesh.visible = true; loveMesh.visible = false;
-                titleMesh.scale.lerp(new THREE.Vector3(1,1,1), 0.1);
+                titleMesh.scale.lerp(new THREE.Vector3(1,1,1), 0.2);
                 starMesh.rotation.z -= 0.02; 
                 starMesh.material.opacity = 0.7 + 0.3*Math.sin(time*5);
-                photoMeshes.forEach(m => { m.scale.lerp(new THREE.Vector3(0,0,0), 0.1); m.visible = false; });
+                photoMeshes.forEach(m => { m.scale.lerp(new THREE.Vector3(0,0,0), 0.2); m.visible = false; });
 
             } else if (state === 'HEART') {
                 titleMesh.visible = false; starMesh.visible = false; loveMesh.visible = true;
@@ -511,14 +514,14 @@ if (groupGold.material.map !== wantMap) {
                     const x = Math.sin(angle) * CONFIG.photoOrbitRadius;
                     const z = Math.cos(angle) * CONFIG.photoOrbitRadius;
                     const y = Math.sin(time + i) * 3; 
-                    mesh.position.lerp(new THREE.Vector3(x, y, z), 0.1);
+                    mesh.position.lerp(new THREE.Vector3(x, y, z), 0.2);
                     mesh.lookAt(camera.position);
                     if (z > maxZ) { maxZ = z; bestIdx = i; }
                     if (z > 5) { 
                         const ds = 1.0 + (z/CONFIG.photoOrbitRadius)*0.5; 
-                        mesh.scale.lerp(new THREE.Vector3(ds, ds, ds), 0.1);
+                        mesh.scale.lerp(new THREE.Vector3(ds, ds, ds), 0.2);
                     } else {
-                        mesh.scale.lerp(new THREE.Vector3(0.6, 0.6, 0.6), 0.1);
+                        mesh.scale.lerp(new THREE.Vector3(0.6, 0.6, 0.6), 0.2);
                     }
                 });
                 selectedIndex = bestIdx;
@@ -529,12 +532,12 @@ if (groupGold.material.map !== wantMap) {
                 photoMeshes.forEach((mesh, i) => { 
                     mesh.visible = true;  
                     if (i === selectedIndex) {
-                        mesh.position.lerp(new THREE.Vector3(0, 0, 60), 0.1);
+                        mesh.position.lerp(new THREE.Vector3(0, 0, 60), 0.2);
                         const k = Math.min(5, 4.6 * camera.aspect);
-mesh.scale.lerp(new THREE.Vector3(k, k, k), 0.1);
+mesh.scale.lerp(new THREE.Vector3(k, k, k), 0.2);
                         mesh.lookAt(camera.position); mesh.rotation.z = 0;
                     } else {
-                        mesh.scale.lerp(new THREE.Vector3(0,0,0), 0.1);
+                        mesh.scale.lerp(new THREE.Vector3(0,0,0), 0.2);
                     }
                 });
             }
@@ -551,7 +554,7 @@ mesh.scale.lerp(new THREE.Vector3(k, k, k), 0.1);
             const ctx = canvas.getContext('2d');
             
             const hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
-            hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+            hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
 
             hands.onResults(results => {
                 ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
@@ -566,25 +569,36 @@ mesh.scale.lerp(new THREE.Vector3(k, k, k), 0.1);
                     }
                 }
 
-               if (results.multiHandLandmarks.length > 0) {
+if (results.multiHandLandmarks.length > 0) {
     const lm = results.multiHandLandmarks[0];
-    handX = lm[9].x;
 
     const indexUp  = lm[8].y  < lm[6].y;
     const middleUp = lm[12].y < lm[10].y;
     const ringUp   = lm[16].y < lm[14].y;
     const pinkyUp  = lm[20].y < lm[18].y;
 
+    const handSize = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
+    const pinch = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) < handSize * 0.35;
+
+    if (pinch && middleUp && ringUp && pinkyUp) {
+        state = 'EXPLODE';    // 👌 kéo để xoay
+        if (lastPinchX !== null) spinY -= (lm[9].x - lastPinchX) * 6;
+        lastPinchX = lm[9].x;
+        return;
+    }
+    lastPinchX = null;
+
     if (indexUp && !middleUp && !ringUp && !pinkyUp) {
-        state = 'PHOTO';      // ☝️ 1 ngón trỏ: xem ảnh
+        state = 'PHOTO';      // ☝️ xem ảnh
     } else if (indexUp && middleUp && !ringUp && !pinkyUp) {
-        state = 'HEART';      // ✌️ chữ V: trái tim
+        state = 'HEART';      // ✌️ ông già Noel
     } else if (indexUp && middleUp && ringUp && pinkyUp) {
-        state = 'EXPLODE';    // 🖐 xòe tay: bung ảnh
+        state = 'EXPLODE';    // 🖐 bung ảnh
     } else {
-        state = 'TREE';       // ✊ nắm tay: về cây
+        state = 'TREE';       // ✊ về cây
     }
 } else {
+    lastPinchX = null;
     state = 'TREE';
 }
             });
