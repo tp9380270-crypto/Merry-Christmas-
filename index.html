@@ -130,11 +130,61 @@
             gift: createCustomTexture('gift_red')
         };
 
+        function buildSantaPoints() {
+    const W = 240, H = 300;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const fill = (col, fn) => { g.fillStyle = col; g.beginPath(); fn(); g.fill(); };
+
+    // thân áo
+    fill('#E00000', () => g.ellipse(120, 300, 105, 85, 0, Math.PI, 2 * Math.PI));
+    // râu
+    fill('#FFFFFF', () => g.ellipse(120, 190, 60, 72, 0, 0, 2 * Math.PI));
+    // mặt
+    fill('#FFB98A', () => g.ellipse(120, 135, 46, 42, 0, 0, 2 * Math.PI));
+    // mũ
+    fill('#E00000', () => {
+        g.moveTo(66, 106);
+        g.quadraticCurveTo(80, 20, 170, 34);
+        g.quadraticCurveTo(150, 70, 174, 106);
+    });
+    // viền mũ
+    fill('#FFFFFF', () => g.ellipse(120, 106, 60, 14, 0, 0, 2 * Math.PI));
+    // bông mũ
+    fill('#FFFFFF', () => g.arc(178, 40, 15, 0, 2 * Math.PI));
+    // ria mép
+    fill('#FFFFFF', () => g.ellipse(103, 160, 20, 11, 0, 0, 2 * Math.PI));
+    fill('#FFFFFF', () => g.ellipse(137, 160, 20, 11, 0, 0, 2 * Math.PI));
+    // mũi
+    fill('#FF7A7A', () => g.arc(120, 150, 8, 0, 2 * Math.PI));
+    // mắt
+    fill('#3366FF', () => g.arc(104, 128, 4, 0, 2 * Math.PI));
+    fill('#3366FF', () => g.arc(136, 128, 4, 0, 2 * Math.PI));
+    const d = g.getImageData(0, 0, W, H).data;
+    const pts = [];
+    for (let y = 0; y < H; y += 2) {
+        for (let x = 0; x < W; x += 2) {
+            const k = (y * W + x) * 4;
+            if (d[k + 3] > 128) pts.push({ x, y, r: d[k], g: d[k + 1], b: d[k + 2] });
+        }
+    }
+    return pts;
+}
+const SANTA_POINTS = buildSantaPoints();
+        const whiteTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#fff'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+})();
+
         // ==========================================
         // 2. SYSTEM CONFIG Vandiep
         // ==========================================
         const CONFIG = {
-            goldCount: 2000,
+            goldCount: 3000,
             redCount: 300,
             giftCount: 150,
             explodeRadius: 65,  
@@ -182,6 +232,7 @@
             const pExplodeTargets = [];
             const pTreeTargets = [];
             const pHeartTargets = [];
+            const heartColors = [];
             const sizes = []; 
             const phases = []; 
             
@@ -204,22 +255,10 @@
                 const rad = CONFIG.explodeRadius * Math.cbrt(Math.random()) * radMult;
                 pExplodeTargets.push(rad * Math.sin(phi) * Math.cos(lam), rad * Math.sin(phi) * Math.sin(lam), rad * Math.cos(phi));
 
-                // --- SOFT HEART Vandiep ---
-                const tHeart = Math.random() * Math.PI * 2;
-                let hx = 16 * Math.pow(Math.sin(tHeart), 3);
-                let hy = 13 * Math.cos(tHeart) - 5 * Math.cos(2*tHeart) - 2 * Math.cos(3*tHeart) - Math.cos(4*tHeart);
-                
-                const rFill = Math.pow(Math.random(), 0.3); // Soft fill Vandiep
-                hx *= rFill; hy *= rFill;
-                let hz = (Math.random() - 0.5) * 8 * rFill; 
-                
-                const noise = 1.0;
-                hx += (Math.random() - 0.5) * noise;
-                hy += (Math.random() - 0.5) * noise;
-                hz += (Math.random() - 0.5) * noise;
-
-                const scaleH = 2.2;
-                pHeartTargets.push(hx * scaleH, hy * scaleH + 5, hz); 
+               // --- SANTA ---
+const sp = SANTA_POINTS[Math.floor(Math.random() * SANTA_POINTS.length)];
+pHeartTargets.push((sp.x - 120) * 0.26, -(sp.y - 150) * 0.26 + 4, (Math.random() - 0.5) * 4);
+heartColors.push(sp.r / 255, sp.g / 255, sp.b / 255);
 
                 // --- INIT Vandiep ---
                 pPositions.push(pTreeTargets[i*3], pTreeTargets[i*3+1], pTreeTargets[i*3+2]);
@@ -246,7 +285,7 @@
             geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
             
             geo.userData = { 
-                tree: pTreeTargets, explode: pExplodeTargets, heart: pHeartTargets, 
+                tree: pTreeTargets, explode: pExplodeTargets, heart: pHeartTargets, heartColors: heartColors,
                 phases: phases, baseColor: baseColor, baseSize: size
             };
 
@@ -326,7 +365,7 @@
             const loveTex = new THREE.CanvasTexture(loveCanvas);
             const loveMat = new THREE.MeshBasicMaterial({ map: loveTex, transparent: true, blending: THREE.AdditiveBlending });
             loveMesh = new THREE.Mesh(new THREE.PlaneGeometry(70, 18), loveMat);
-            loveMesh.position.set(0, 10, 20);
+            loveMesh.position.set(0, -46, 0);
             loveMesh.visible = false;
             scene.add(loveMesh);
         }
@@ -372,19 +411,19 @@
                 group.geometry.attributes.size.needsUpdate = true;
 
             } else if (targetState === 'HEART') {
-                group.rotation.y = 0;
-                const beatScale = 1 + Math.abs(Math.sin(time * 3)) * 0.15;
-                group.scale.set(beatScale, beatScale, beatScale);
-
-                // Vandiep
-                for(let i=0; i<count; i++) {
-                    colors[i*3] = baseColor.r; colors[i*3+1] = baseColor.g; colors[i*3+2] = baseColor.b;
-                    if (i % 3 === 0) sizes[i] = baseSize;
-                    else sizes[i] = 0;
-                }
-                group.geometry.attributes.color.needsUpdate = true;
-                group.geometry.attributes.size.needsUpdate = true;
-
+    group.rotation.y = 0;
+    group.scale.set(1, 1, 1);
+    const hc = group.geometry.userData.heartColors;
+    for (let i = 0; i < count; i++) {
+        if (type === 'gold') {
+            colors[i*3] = hc[i*3]; colors[i*3+1] = hc[i*3+1]; colors[i*3+2] = hc[i*3+2];
+            sizes[i] = baseSize * 1.0;
+        } else {
+            sizes[i] = 0;
+        }
+    }
+    group.geometry.attributes.color.needsUpdate = true;
+    group.geometry.attributes.size.needsUpdate = true;
             } else {
                 // EXPLODE
                 group.scale.set(1,1,1);
@@ -415,6 +454,14 @@
             updateParticleGroup(groupGold, 'gold', state, speed, handRotY, time);
             updateParticleGroup(groupRed, 'red', state, speed, handRotY, time);
             updateParticleGroup(groupGift, 'gift', state, speed, handRotY, time);
+            groupRed.visible = (state !== 'HEART');
+groupGift.visible = (state !== 'HEART');
+
+const wantMap = (state === 'HEART') ? whiteTex : textures.gold;
+if (groupGold.material.map !== wantMap) {
+    groupGold.material.map = wantMap;
+    groupGold.material.needsUpdate = true;
+}
 
             photoMeshes.forEach((mesh, i) => {
                 if(!mesh.material.map && photoTextures[i]) {
@@ -460,6 +507,7 @@
 
             } else if (state === 'PHOTO') {
                 loveMesh.visible = false;
+                titleMesh.visible = false; starMesh.visible = false;
                 photoMeshes.forEach((mesh, i) => { 
                     mesh.visible = true;  
                     if (i === selectedIndex) {
