@@ -70,7 +70,7 @@
     <div id="ui-layer">
         <!-- Vandiep -->
         <div class="guide">
-            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; 👌 <b>Kéo:</b> Xoay &nbsp;|&nbsp; ☝️ <b>1 ngón:</b> Xem ảnh &nbsp;|&nbsp; ✌️ <b>V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
+            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; 👌 <b>Kéo:</b> Xoay &nbsp;|&nbsp; 👍 <b>1 ngón:</b> Xem ảnh &nbsp;|&nbsp; ✌️ <b>V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
         </div>
         <button id="btnStart" onclick="startSystem()">START MAGIC</button>
     </div>
@@ -557,52 +557,47 @@ mesh.scale.lerp(new THREE.Vector3(k, k, k), 0.2);
             hands.setOptions({ maxNumHands: 2, modelComplexity: 1
                               , minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
 
-            hands.onResults(results => {
-                ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+            let candidate = 'TREE', frames = 0;
 
-                // --- Hand Logic  ---
-                if (results.multiHandLandmarks.length === 2) {
-                    const h1 = results.multiHandLandmarks[0]; const h2 = results.multiHandLandmarks[1];
-                    const distIndex = Math.hypot(h1[8].x - h2[8].x, h1[8].y - h2[8].y);
-                    const distThumb = Math.hypot(h1[4].x - h2[4].x, h1[4].y - h2[4].y);
-                    if (distIndex < 0.15 && distThumb < 0.15) {
-                        state = 'HEART'; return;
-                    }
-                }
+hands.onResults(results => {
+    ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
 
-if (results.multiHandLandmarks.length > 0) {
-    const lm = results.multiHandLandmarks[0];
+    const all = results.multiHandLandmarks || [];
+    const dist = (a, b) => Math.hypot((a.x - b.x) * 4 / 3, a.y - b.y);
+    let gesture = 'TREE';
 
-    const indexUp  = lm[8].y  < lm[6].y;
-    const middleUp = lm[12].y < lm[10].y;
-    const ringUp   = lm[16].y < lm[14].y;
-    const pinkyUp  = lm[20].y < lm[18].y;
+    if (all.length > 0) {
+        const lm = all[0];
+        const up = (tip, pip) => dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.15;
+        const index = up(8, 6), middle = up(12, 10), ring = up(16, 14), pinky = up(20, 18);
+        const size = dist(lm[0], lm[9]);
+        const limit = size * (candidate === 'PINCH' ? 0.5 : 0.35);
+        const like = !index && !middle && !ring && !pinky && lm[4].y < lm[5].y - size * 025;
 
-    const handSize = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
-    const pinch = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) < handSize * 0.35;
-
-    if (pinch && middleUp && ringUp && pinkyUp) {
-        state = 'EXPLODE';    // 👌 kéo để xoay
-        if (lastPinchX !== null) spinY -= (lm[9].x - lastPinchX) * 6;
-        lastPinchX = lm[9].x;
-        return;
+        if (dist(lm[4], lm[8]) < limit && middle && ring && pinky) gesture = 'PINCH';
+        else if (like) gesture = 'PHOTO';                                   // 👍
+        else if (index && middle && !ring && !pinky) gesture = 'HEART';     // ✌️
+        else if (index && middle && ring && pinky) gesture = 'EXPLODE';     // 🖐
     }
-    lastPinchX = null;
 
-    if (indexUp && !middleUp && !ringUp && !pinkyUp) {
-        state = 'PHOTO';      // ☝️ xem ảnh
-    } else if (indexUp && middleUp && !ringUp && !pinkyUp) {
-        state = 'HEART';      // ✌️ ông già Noel
-    } else if (indexUp && middleUp && ringUp && pinkyUp) {
-        state = 'EXPLODE';    // 🖐 bung ảnh
+    if (all.length === 2 && dist(all[0][8], all[1][8]) < 0.15 && dist(all[0][4], all[1][4]) < 0.15) {
+        gesture = 'HEART';
+    }
+
+    if (gesture === candidate) frames++;
+    else { candidate = gesture; frames = 1; }
+
+    const stable = frames >= (all.length ? 3 : 8);
+    if (stable) state = (candidate === 'PINCH') ? 'EXPLODE' : candidate;
+
+    if (stable && candidate === 'PINCH') {
+        const x = all[0][9].x;
+        if (lastPinchX !== null) spinY -= (x - lastPinchX) * 6;
+        lastPinchX = x;
     } else {
-        state = 'TREE';       // ✊ về cây
+        lastPinchX = null;
     }
-} else {
-    lastPinchX = null;
-    state = 'TREE';
-}
-            });
+});
 
             const cameraUtils = new Camera(video, {
                 onFrame: async () => { await hands.send({image: video}); }, width: 320, height: 240
