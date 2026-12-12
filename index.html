@@ -70,7 +70,7 @@
     <div id="ui-layer">
         <!-- Vandiep -->
         <div class="guide">
-            🖐 <b>Open:</b> Explode &nbsp;|&nbsp; 🫶 <b>Heart:</b> Love &nbsp;|&nbsp; ✊ <b>Fist:</b> Tree
+            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; ☝️ <b>1 ngón:</b> Xem ảnh &nbsp;|&nbsp; ✌️ <b>V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
         </div>
         <button id="btnStart" onclick="startSystem()">START MAGIC</button>
     </div>
@@ -319,14 +319,14 @@
             const loveCanvas = document.createElement('canvas');
             loveCanvas.width = 1024; loveCanvas.height = 256;
             const lCtx = loveCanvas.getContext('2d');
-            lCtx.font = 'bold 120px "Segoe UI", sans-serif';
-            lCtx.fillStyle = '#FF69B4'; lCtx.textAlign = 'center';
+            lCtx.font = 'bold 80px "Segoe UI", sans-serif';
+            lCtx.fillStyle = '#FFD700'; lCtx.textAlign = 'center';
             lCtx.shadowColor = "#FF1493"; lCtx.shadowBlur = 40; 
-            lCtx.fillText("I LOVE YOU ❤️", 512, 130);
+            lCtx.fillText("Merry Christmas!", 512, 130);
             const loveTex = new THREE.CanvasTexture(loveCanvas);
             const loveMat = new THREE.MeshBasicMaterial({ map: loveTex, transparent: true, blending: THREE.AdditiveBlending });
             loveMesh = new THREE.Mesh(new THREE.PlaneGeometry(70, 18), loveMat);
-            loveMesh.position.set(0, 0, 20);
+            loveMesh.position.set(0, 10, 20);
             loveMesh.visible = false;
             scene.add(loveMesh);
         }
@@ -460,7 +460,8 @@
 
             } else if (state === 'PHOTO') {
                 loveMesh.visible = false;
-                photoMeshes.forEach((mesh, i) => {
+                photoMeshes.forEach((mesh, i) => { 
+                    mesh.visible = true;  
                     if (i === selectedIndex) {
                         mesh.position.lerp(new THREE.Vector3(0, 0, 60), 0.1);
                         mesh.scale.lerp(new THREE.Vector3(5, 5, 5), 0.1);
@@ -498,24 +499,27 @@
                     }
                 }
 
-                if(results.multiHandLandmarks.length > 0) {
-                    const lm = results.multiHandLandmarks[0];
-                    handX = lm[9].x; 
-                    const tips = [8,12,16,20]; const wrist = lm[0];
-                    let openDist = 0; tips.forEach(i => openDist += Math.hypot(lm[i].x-wrist.x, lm[i].y-wrist.y));
-                    const avgDist = openDist / 4;
-                    const pinchDist = Math.hypot(lm[4].x-lm[8].x, lm[4].y-lm[8].y);
+               if (results.multiHandLandmarks.length > 0) {
+    const lm = results.multiHandLandmarks[0];
+    handX = lm[9].x;
 
-                    if (avgDist < 0.25) { 
-                        state = 'TREE'; 
-                    } else if (pinchDist < 0.05) {
-                        state = 'PHOTO'; 
-                    } else {
-                        state = 'EXPLODE'; 
-                    }
-                } else {
-                    state = 'TREE'; 
-                }
+    const indexUp  = lm[8].y  < lm[6].y;
+    const middleUp = lm[12].y < lm[10].y;
+    const ringUp   = lm[16].y < lm[14].y;
+    const pinkyUp  = lm[20].y < lm[18].y;
+
+    if (indexUp && !middleUp && !ringUp && !pinkyUp) {
+        state = 'PHOTO';      // ☝️ 1 ngón trỏ: xem ảnh
+    } else if (indexUp && middleUp && !ringUp && !pinkyUp) {
+        state = 'HEART';      // ✌️ chữ V: trái tim
+    } else if (indexUp && middleUp && ringUp && pinkyUp) {
+        state = 'EXPLODE';    // 🖐 xòe tay: bung ảnh
+    } else {
+        state = 'TREE';       // ✊ nắm tay: về cây
+    }
+} else {
+    state = 'TREE';
+}
             });
 
             const cameraUtils = new Camera(video, {
