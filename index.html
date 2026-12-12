@@ -70,7 +70,7 @@
     <div id="ui-layer">
         <!-- Vandiep -->
         <div class="guide">
-            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; 👌 <b>Kéo:</b> Xoay &nbsp;|&nbsp; 🤘 <b>Trỏ + út:</b> Xem ảnh &nbsp;|&nbsp; ✌️ <b>V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
+            🖐 <b>Xòe:</b> Bung ảnh &nbsp;|&nbsp; 👌 <b>Kéo:</b> Xoay &nbsp;|&nbsp; 🤘 <b>Trỏ + út:</b> Xem ảnh &nbsp;|&nbsp; ✌️✌️ <b>2 tay V:</b> Merry Christmas! &nbsp;|&nbsp; ✊ <b>Nắm:</b> Cây
         </div>
         <button id="btnStart" onclick="startSystem()">START MAGIC</button>
     </div>
@@ -90,7 +90,7 @@
 📖 Hướng dẫn sử dụng:
 BƯỚC 1 -> BẠN ĐÃ VÀO LINK 
 BƯỚC 2 -> Click vào START MAGIC
-BƯỚC 3 -> Sử dụng các skill trên màn hình * 🖐🏻 : Bung ảnh * 👌🏻 + ↔️ : Xoay ảnh theo chiều xoay tay * 🤘🏻 : Xem ảnh chính diện * ✌🏻 : Merry Christmas * ✊🏻 : 🎄
+BƯỚC 3 -> Sử dụng các skill trên màn hình * 🖐🏻 : Bung ảnh * 👌🏻 + ↔️ : Xoay ảnh theo chiều xoay tay * 🤘🏻 : Xem ảnh chính diện * ✌🏻✌🏻 : Merry Christmas (2 tay) * ✊🏻 : 🎄
 BƯỚC 4 -> OUT BẰNG DẤU X
 <b>P/s: Cử chỉ nhạy cảm tự khám phá☺️ 🙏🏻Công đức vô lượng!!!</b></div>
 </details>
@@ -671,12 +671,17 @@ hands.onResults(results => {
         else if (!index && middle && !ring && !pinky) gesture = 'RUDE';     // 🖕
         else if (index && middle && !ring && !pinky && dist(lm[8], lm[12]) < dist(lm[5], lm[9]) * 0.9) gesture = 'LUCK';   // 🤞
         else if (index && !middle && !ring && pinky) gesture = 'PHOTO';     // 🤘
-        else if (index && middle && !ring && !pinky) gesture = 'HEART';     // ✌️
+       
         else if (index && middle && ring && pinky) gesture = 'EXPLODE';     // 🖐
     }
 
     if (all.length === 2 && dist(all[0][8], all[1][8]) < 0.15 && dist(all[0][4], all[1][4]) < 0.15) {
         gesture = 'HEART';
+    }
+        if (all.length === 2) {
+        const isUp = (h, tip, pip) => dist(h[tip], h[0]) > dist(h[pip], h[0]) * 1.15;
+        const vSign = h => isUp(h,8,6) && isUp(h,12,10) && !isUp(h,16,14) && !isUp(h,20,18);
+        if (vSign(all[0]) && vSign(all[1])) gesture = 'HEART';   // ✌️✌️
     }
 
     if (gesture === candidate) frames++;
