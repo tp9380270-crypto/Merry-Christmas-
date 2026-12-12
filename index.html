@@ -572,7 +572,7 @@ hands.onResults(results => {
         const index = up(8, 6), middle = up(12, 10), ring = up(16, 14), pinky = up(20, 18);
         const size = dist(lm[0], lm[9]);
         const limit = size * (candidate === 'PINCH' ? 0.5 : 0.35);
-        const like = !index && !middle && !ring && !pinky && lm[4].y < lm[5].y - size * 025;
+        const like = !index && !middle && !ring && !pinky && lm[4].y < lm[5].y - size * 0.25;
 
         if (dist(lm[4], lm[8]) < limit && middle && ring && pinky) gesture = 'PINCH';
         else if (like) gesture = 'PHOTO';                                   // 👍
