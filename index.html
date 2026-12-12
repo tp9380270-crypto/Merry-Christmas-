@@ -682,6 +682,7 @@ hands.onResults(results => {
     if (gesture === candidate) frames++;
     else { candidate = gesture; frames = 1; }
 
+    if (all.length) console.log(gesture, 'tip:', dist(all[0][8], all[0][12]).toFixed(3), 'base:', dist(all[0][5], all[0][9]).toFixed(3));
     const stable = frames >= (all.length ? 3 : 8);
     if (stable) {
     setRude(candidate === 'RUDE');
