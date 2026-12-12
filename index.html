@@ -601,6 +601,41 @@ function setRude(on) {
     u.heart = s.heart; u.heartColors = s.colors;
     loveMesh.material.map = s.text;
 }
+            let luckData = null;
+
+function makeLuck() {
+    const c = document.createElement('canvas'); c.width = c.height = 240;
+    const g = c.getContext('2d');
+    g.font = '190px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#FFCC33';
+    g.fillText('🤞', 120, 125);
+    const d = g.getImageData(0, 0, 240, 240).data;
+    const pts = [];
+    for (let k = 0; k < d.length; k += 4) {
+        if (d[k + 3] > 128) pts.push({ x: (k / 4) % 240, y: Math.floor(k / 4 / 240), r: d[k], g: d[k + 1], b: d[k + 2] });
+    }
+    const heart = [], colors = [];
+    for (let i = 0; i < CONFIG.goldCount; i++) {
+        const p = pts[Math.floor(Math.random() * pts.length)];
+        heart.push((p.x - 120) * 0.35, -(p.y - 120) * 0.35 + 4, (Math.random() - 0.5) * 2);
+        colors.push(p.r / 255, p.g / 255, p.b / 255);
+    }
+    const t = document.createElement('canvas'); t.width = 1024; t.height = 256;
+    const x = t.getContext('2d');
+    x.font = 'bold 80px "Segoe UI", sans-serif';
+    x.fillStyle = '#FFD700'; x.textAlign = 'center';
+    x.shadowColor = '#FF1493'; x.shadowBlur = 40;
+    x.fillText('TƯỞNG TAO KHÔNG BIẾT HẢ', 512, 130, 980);
+    return { heart, colors, text: new THREE.CanvasTexture(t) };
+}
+
+function setLuck() {
+    if (!luckData) luckData = makeLuck();
+    const u = groupGold.geometry.userData;
+    u.heart = luckData.heart; u.heartColors = luckData.colors;
+    loveMesh.material.map = luckData.text;
+}
             document.getElementById('btnStart').style.display = 'none';
             document.querySelector('details').style.display = 'none';
             bgMusic.play().catch(e => console.log(e));
@@ -634,6 +669,7 @@ hands.onResults(results => {
 
         if (dist(lm[4], lm[8]) < limit && middle && ring && pinky) gesture = 'PINCH';
         else if (!index && middle && !ring && !pinky) gesture = 'RUDE';     // 🖕
+        else if (index && middle && !ring && !pinky && dist(lm[8], lm[12]) < dist(lm[5], lm[9]) * 0.9) gesture = 'LUCK';   // 🤞
         else if (index && !middle && !ring && pinky) gesture = 'PHOTO';     // 🤘
         else if (index && middle && !ring && !pinky) gesture = 'HEART';     // ✌️
         else if (index && middle && ring && pinky) gesture = 'EXPLODE';     // 🖐
@@ -650,6 +686,10 @@ hands.onResults(results => {
     if (stable) {
     setRude(candidate === 'RUDE');
     state = candidate === 'PINCH' ? 'EXPLODE' : candidate === 'RUDE' ? 'HEART' : candidate;
+}
+    if (stable && candidate === 'LUCK') {
+    setLuck();
+    state = 'HEART';
 }
     if (stable && candidate === 'PINCH') {
         const x = all[0][9].x;
