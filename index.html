@@ -60,12 +60,19 @@
             font-style: italic;
         }
 
+        #flash {
+    position: fixed; inset: 0; background: #fff;
+    opacity: 0; pointer-events: none; z-index: 998;
+    transition: opacity 0.4s ease-out;
+}
+#flash.on { opacity: 0.9; transition: none; }
+
         #error-log { display: none; position: absolute; top: 0; left: 0; color: red; background: rgba(0,0,0,0.8); z-index: 999; padding: 10px; }
     </style>
 </head>
 <body>
     <div id="error-log"></div>
-    
+    <div id="flash"></div>
     <!-- UI Vandiep -->
     <div id="ui-layer">
         <!-- Vandiep -->
@@ -562,6 +569,28 @@ mesh.scale.lerp(new THREE.Vector3(k, k, k), 0.2);
             renderer.render(scene, camera);
         }
 
+        let lastShot = 0;
+let shotReady = true;
+
+function capturePhoto(img) {
+    const w = img.width || 640, h = img.height || 480;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+
+    g.translate(w, 0); g.scale(-1, 1);
+    g.drawImage(img, 0, 0, w, h);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+
+    const flash = document.getElementById('flash');
+    flash.classList.add('on');
+    setTimeout(() => flash.classList.remove('on'), 60);
+
+    const a = document.createElement('a');
+    a.download = 'magic-christmas-' + Date.now() + '.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+}
         function startSystem() {
             let rudeData = null, santaData = null;
 
@@ -690,6 +719,13 @@ hands.onResults(results => {
 
     if (all.length) console.log(gesture, 'tip:', dist(all[0][8], all[0][12]).toFixed(3), 'base:', dist(all[0][5], all[0][9]).toFixed(3));
     const stable = frames >= (all.length ? 3 : 8);
+        const isShotGesture = stable && (candidate === 'RUDE' || candidate === 'LUCK');
+    if (isShotGesture && shotReady && Date.now() - lastShot > 3000) {
+        capturePhoto(results.image);
+        lastShot = Date.now();
+        shotReady = false;
+    }
+    if (stable && !isShotGesture) shotReady = true;
     if (stable) {
     setRude(candidate === 'RUDE');
     state = candidate === 'PINCH' ? 'EXPLODE' : candidate === 'RUDE' ? 'HEART' : candidate;
